@@ -6,10 +6,10 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.os.Bundle;
 import android.os.Looper;
-import android.os.SystemClock; // NUEVO
+import android.os.SystemClock;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.Chronometer; // NUEVO
+import android.widget.Chronometer;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -42,8 +42,8 @@ public class TrayectoActivity extends AppCompatActivity {
 
     private EditText etTrayecto;
     private Button btnCaptura;
+    private Button btnPausar; // PAUSA
 
-    // NUEVO: Vistas y variables para cronómetro y distancia
     private Chronometer chronometerTiempo;
     private TextView tvDistancia;
     private float distanciaTotalMetros = 0f;
@@ -52,6 +52,8 @@ public class TrayectoActivity extends AppCompatActivity {
     private LocationRequest locationRequest;
     private LocationCallback locationCallback;
     private boolean capturando = false;
+    private boolean pausado = false; // PAUSA
+    private long tiempoPausado = 0; // PAUSA
     private int puntosEnviados = 0;
 
     private TextView tvUltimaCoordenada;
@@ -85,10 +87,10 @@ public class TrayectoActivity extends AppCompatActivity {
 
         etTrayecto = findViewById(R.id.etTrayecto);
         btnCaptura = findViewById(R.id.btnCaptura);
+        btnPausar = findViewById(R.id.btnPausar); // PAUSA
         tvEstado = findViewById(R.id.tvEstado);
         tvUltimaCoordenada = findViewById(R.id.tvUltimaCoordenada);
 
-        // NUEVO: Enlazar cronómetro y distancia
         chronometerTiempo = findViewById(R.id.chronometerTiempo);
         tvDistancia = findViewById(R.id.tvDistancia);
 
@@ -104,15 +106,18 @@ public class TrayectoActivity extends AppCompatActivity {
         locationCallback = new LocationCallback() {
             @Override
             public void onLocationResult(@NonNull LocationResult locationResult) {
+                if (pausado) return; // PAUSA: No registrar puntos mientras esté en pausa
+
                 Location ubicacion = locationResult.getLastLocation();
                 if (ubicacion != null) {
-                    actualizarDistancia(ubicacion); // NUEVO: Sumar distancia
+                    actualizarDistancia(ubicacion);
                     enviarCoordenada(
                             ubicacion.getLatitude(),
                             ubicacion.getLongitude());
                 }
             }
         };
+
         btnCaptura.setOnClickListener(v -> {
             if (capturando) {
                 detenerCaptura();
@@ -120,6 +125,10 @@ public class TrayectoActivity extends AppCompatActivity {
                 validarYComenzar();
             }
         });
+
+        // PAUSA: Acción del botón Pausar / Reanudar
+        btnPausar.setOnClickListener(v -> alternarPausa());
+
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -156,9 +165,10 @@ public class TrayectoActivity extends AppCompatActivity {
         clienteUbicacion.requestLocationUpdates(locationRequest, locationCallback, Looper.getMainLooper());
 
         capturando = true;
+        pausado = false; // PAUSA
+        tiempoPausado = 0; // PAUSA
         puntosEnviados = 0;
 
-        // NUEVO: Reiniciar e iniciar cronómetro y distancia
         distanciaTotalMetros = 0f;
         ultimaUbicacion = null;
         tvDistancia.setText("Distancia: 0 m");
@@ -167,28 +177,51 @@ public class TrayectoActivity extends AppCompatActivity {
 
         etTrayecto.setEnabled(false);
         btnCaptura.setText("Detener Captura");
+        btnPausar.setEnabled(true); // PAUSA: Activar botón
+        btnPausar.setText("Pausar"); // PAUSA
         tvEstado.setText("Capturando.. esperando la primera coordenada");
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    // PAUSA: Método para pausar o reanudar cronómetro y captura
+    private void alternarPausa() {
+        if (!capturando) return;
+
+        if (!pausado) {
+            tiempoPausado = SystemClock.elapsedRealtime() - chronometerTiempo.getBase();
+            chronometerTiempo.stop();
+            pausado = true;
+            ultimaUbicacion = null; // Evita sumar salto de distancia al reanudar
+            btnPausar.setText("Reanudar");
+            tvEstado.setText("Captura en pausa. Puntos enviados: " + puntosEnviados);
+        } else {
+            chronometerTiempo.setBase(SystemClock.elapsedRealtime() - tiempoPausado);
+            chronometerTiempo.start();
+            pausado = false;
+            btnPausar.setText("Pausar");
+            tvEstado.setText("Capturando... puntos enviados: " + puntosEnviados);
+        }
     }
 
     private void detenerCaptura() {
         clienteUbicacion.removeLocationUpdates(locationCallback);
         capturando = false;
+        pausado = false; // PAUSA
 
-        // NUEVO: Detener cronómetro
         chronometerTiempo.stop();
 
         etTrayecto.setEnabled(true);
         btnCaptura.setText("Iniciar Captura");
+        btnPausar.setEnabled(false); // PAUSA: Desactivar botón
+        btnPausar.setText("Pausar"); // PAUSA
         tvEstado.setText("Captura detenida. Puntos enviados: " + puntosEnviados);
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
-    // NUEVO: Método para calcular y mostrar la distancia recorrida
     private void actualizarDistancia(Location nuevaUbicacion) {
         if (ultimaUbicacion != null) {
             float metros = ultimaUbicacion.distanceTo(nuevaUbicacion);
-            if (metros >= 2.0f) { // Evita sumar ruido cuando el teléfono está quieto
+            if (metros >= 2.0f) {
                 distanciaTotalMetros += metros;
             }
         }
