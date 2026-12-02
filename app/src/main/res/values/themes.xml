@@ -1,9 +1,22 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.MyHelloApp" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/gps_primary</item>
+        <item name="colorPrimaryVariant">@color/gps_primary_dark</item>
+        <item name="colorOnPrimary">@color/gps_surface</item>
+        <item name="colorSecondary">@color/gps_teal</item>
+        <item name="colorSecondaryVariant">@color/gps_teal</item>
+        <item name="colorOnSecondary">@color/gps_surface</item>
+        <item name="android:statusBarColor">@color/gps_primary_dark</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="materialButtonStyle">@style/Widget.GPS360.Button</item>
     </style>
 
     <style name="Theme.MyHelloApp" parent="Base.Theme.MyHelloApp" />
+
+    <style name="Widget.GPS360.Button" parent="Widget.Material3.Button">
+        <item name="cornerRadius">12dp</item>
+        <item name="android:textAllCaps">false</item>
+    </style>
 </resources>
