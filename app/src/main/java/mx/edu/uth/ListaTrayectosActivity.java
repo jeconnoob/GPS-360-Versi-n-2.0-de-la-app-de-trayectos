@@ -82,6 +82,108 @@ public class ListaTrayectosActivity extends AppCompatActivity {
                 });
     }
 
+    // Buscar y ordenar trayectos
+    private void actualizarLista() {
+
+        List<Trayecto> listaFiltrada = new ArrayList<>();
+
+        String busqueda = etBuscar.getText()
+                .toString()
+                .trim()
+                .toLowerCase(Locale.ROOT);
+
+        // Filtrar por nombre
+        for (Trayecto trayecto : listaOriginal) {
+
+            if (trayecto.getNombre() != null
+                    && trayecto.getNombre()
+                    .toLowerCase(Locale.ROOT)
+                    .contains(busqueda)) {
+
+                listaFiltrada.add(trayecto);
+            }
+        }
+
+        // Ordenar por fecha
+        if (spOrdenar.getSelectedItemPosition() == 0) {
+
+            // Más recientes primero
+            Collections.sort(listaFiltrada,
+                    (t1, t2) -> compararFechas(
+                            t2.getFecha_creacion(),
+                            t1.getFecha_creacion()
+                    ));
+
+        } else {
+
+            // Más antiguos primero
+            Collections.sort(listaFiltrada,
+                    (t1, t2) -> compararFechas(
+                            t1.getFecha_creacion(),
+                            t2.getFecha_creacion()
+                    ));
+        }
+
+        // Mostrar resultados
+        if (listaFiltrada.isEmpty()) {
+
+            rvTrayectos.setAdapter(null);
+
+            if (listaOriginal.isEmpty()) {
+                mostrarMensaje("Aún no tienes trayectos registrados");
+            } else {
+                mostrarMensaje("No se encontraron trayectos");
+            }
+
+        } else {
+
+            tvMensaje.setVisibility(View.GONE);
+            rvTrayectos.setVisibility(View.VISIBLE);
+
+            TrayectoAdapter adapter = new TrayectoAdapter(
+                    listaFiltrada,
+                    trayecto -> abrirTrayecto(trayecto)
+            );
+
+            rvTrayectos.setAdapter(adapter);
+        }
+    }
+
+    // Comparar fechas
+    private int compararFechas(String fecha1, String fecha2) {
+
+        Date f1 = convertirFecha(fecha1);
+        Date f2 = convertirFecha(fecha2);
+
+        if (f1 == null && f2 == null) return 0;
+        if (f1 == null) return 1;
+        if (f2 == null) return -1;
+
+        return f1.compareTo(f2);
+    }
+
+    // Convertir fecha del servidor
+    private Date convertirFecha(String fecha) {
+
+        if (fecha == null) return null;
+
+        try {
+
+            SimpleDateFormat formato = new SimpleDateFormat(
+                    "yyyy-MM-dd HH:mm:ss",
+                    Locale.US
+            );
+
+            formato.setLenient(false);
+
+            return formato.parse(fecha);
+
+        } catch (ParseException e) {
+
+            return null;
+        }
+    }
+
     private void mostrarMensaje(String texto) {
         tvMensaje.setText(texto);
         tvMensaje.setVisibility(View.VISIBLE);
