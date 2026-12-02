@@ -45,4 +45,10 @@
     </string>
     <string name="da_clic_aqui">Da Clic aqui</string>
     <string name="ingresa">Ingresa</string>
+
+    <string-array name="opciones_ordenamiento">
+        <item>Más recientes</item>
+        <item>Más antiguos</item>
+    </string-array>
+
 </resources>
