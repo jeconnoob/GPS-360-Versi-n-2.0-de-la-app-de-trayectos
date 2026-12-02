@@ -51,4 +51,5 @@ dependencies {
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("com.google.android.gms:play-services-location:21.0.1")
     implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation("androidx.cardview:cardview:1.0.0")
 }
