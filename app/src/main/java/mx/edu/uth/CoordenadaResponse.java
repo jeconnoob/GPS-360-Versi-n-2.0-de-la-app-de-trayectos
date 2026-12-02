@@ -19,5 +19,5 @@ public class CoordenadaResponse {
     public String getTrayecto_id(){
         return trayecto_id;
     }
-
+//comentario
 }

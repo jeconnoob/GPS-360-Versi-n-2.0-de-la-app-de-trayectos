@@ -14,4 +14,5 @@
     <color name="gps_success">#2E9E5B</color>
     <color name="gps_error">#D32F2F</color>
     <color name="gps_route">#FF7A00</color>
+    <color name="orange">#FB6226</color>
 </resources>

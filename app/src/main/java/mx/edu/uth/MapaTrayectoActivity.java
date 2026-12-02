@@ -95,6 +95,7 @@ public class MapaTrayectoActivity extends AppCompatActivity {
                 });
     }
 
+    //aqui es para eliminar trayecto cumplimos con la gestión, usa un web service para eliminar trayecto--- JESSICA
     private void eliminarTrayecto() {
         WebApiAdapter.getApiService().eliminarTrayecto(usuario, trayecto)
                 .enqueue(new Callback<EliminaTrayectoResponse>() {
