@@ -1,17 +1,29 @@
+
 package mx.edu.uth;
 
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ArrayAdapter;
+import android.widget.EditText;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import java.text.ParseException;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
 
 import mx.edu.uth.adapters.TrayectoAdapter;
 import mx.edu.uth.dto.Trayecto;
@@ -22,10 +34,17 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class ListaTrayectosActivity extends AppCompatActivity {
+
     private RecyclerView rvTrayectos;
     private ProgressBar progress;
     private TextView tvMensaje;
+    private EditText etBuscar;
+    private Spinner spOrdenar;
+
     private String usuario;
+
+    // Lista original recibida del servidor
+    private List<Trayecto> listaOriginal = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -35,49 +54,129 @@ public class ListaTrayectosActivity extends AppCompatActivity {
         rvTrayectos = findViewById(R.id.rvTrayectos);
         progress = findViewById(R.id.progress);
         tvMensaje = findViewById(R.id.tvMensaje);
+        etBuscar = findViewById(R.id.etBuscar);
+        spOrdenar = findViewById(R.id.spOrdenar);
 
         rvTrayectos.setLayoutManager(new LinearLayoutManager(this));
-        rvTrayectos.addItemDecoration(new DividerItemDecoration(this, DividerItemDecoration.VERTICAL));
 
         usuario = getIntent().getStringExtra("usuario");
-        if (usuario == null) usuario = "invitado";
+
+        if (usuario == null) {
+            usuario = "invitado";
+        }
+
+        // Configurar el selector de ordenamiento
+        ArrayAdapter<CharSequence> adapter = ArrayAdapter.createFromResource(
+                this,
+                R.array.opciones_ordenamiento,
+                android.R.layout.simple_spinner_item
+        );
+
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        spOrdenar.setAdapter(adapter);
+
+        // Detectar cuando se escribe en el buscador
+        etBuscar.addTextChangedListener(new android.text.TextWatcher() {
+
+            @Override
+            public void beforeTextChanged(
+                    CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(
+                    CharSequence s, int start, int before, int count) {
+
+                actualizarLista();
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+            }
+        });
+
+        // Detectar cambios en el ordenamiento
+        spOrdenar.setOnItemSelectedListener(
+                new android.widget.AdapterView.OnItemSelectedListener() {
+
+                    @Override
+                    public void onItemSelected(
+                            android.widget.AdapterView<?> parent,
+                            View view,
+                            int position,
+                            long id) {
+
+                        actualizarLista();
+                    }
+
+                    @Override
+                    public void onNothingSelected(
+                            android.widget.AdapterView<?> parent) {
+                    }
+                });
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (progress != null) {
-            progress.setVisibility(View.VISIBLE);
-        }
-        if (tvMensaje != null) {
-            tvMensaje.setVisibility(View.GONE);
-        }
+
+        progress.setVisibility(View.VISIBLE);
+        tvMensaje.setVisibility(View.GONE);
+
         cargarTrayectos();
     }
 
+    // Consultar trayectos al servidor
     private void cargarTrayectos() {
+
         WebApiAdapter.getApiService()
                 .getTrayectos(usuario)
                 .enqueue(new Callback<TrayectoResponse>() {
+
                     @Override
-                    public void onResponse(@NonNull Call<TrayectoResponse> call,
-                                           @NonNull Response<TrayectoResponse> response) {
+                    public void onResponse(
+                            @NonNull Call<TrayectoResponse> call,
+                            @NonNull Response<TrayectoResponse> response) {
+
                         progress.setVisibility(View.GONE);
+
                         TrayectoResponse body = response.body();
 
-                        if (response.isSuccessful() && body != null && body.isEncontrado()) {
-                            rvTrayectos.setAdapter(new TrayectoAdapter(body.getTrayectos(),
-                                    trayecto -> abrirTrayecto(trayecto)));
+                        if (response.isSuccessful()
+                                && body != null
+                                && body.isEncontrado()
+                                && body.getTrayectos() != null) {
+
+                            listaOriginal = new ArrayList<>(
+                                    body.getTrayectos()
+                            );
+
+                            actualizarLista();
 
                         } else {
-                            mostrarMensaje("Aún no tienes trayectos registrados");
+
+                            listaOriginal.clear();
+                            rvTrayectos.setAdapter(null);
+
+                            mostrarMensaje(
+                                    "Aún no tienes trayectos registrados"
+                            );
                         }
                     }
 
                     @Override
-                    public void onFailure(@NonNull Call<TrayectoResponse> call, @NonNull Throwable t) {
+                    public void onFailure(
+                            @NonNull Call<TrayectoResponse> call,
+                            @NonNull Throwable t) {
+
                         progress.setVisibility(View.GONE);
-                        mostrarMensaje("Sin conexión con el servidor");
+
+                        mostrarMensaje(
+                                "Sin conexión con el servidor"
+                        );
                     }
                 });
     }
@@ -185,15 +284,28 @@ public class ListaTrayectosActivity extends AppCompatActivity {
     }
 
     private void mostrarMensaje(String texto) {
+
         tvMensaje.setText(texto);
         tvMensaje.setVisibility(View.VISIBLE);
     }
-// lleva los datos el mapa trayecto activity
+
+    // Abrir mapa del trayecto seleccionado
     private void abrirTrayecto(Trayecto trayecto) {
-        Intent intent = new Intent(this, MapaTrayectoActivity.class);
-        intent.putExtra("usuario", usuario);                   // Envía el usuario actual
-        intent.putExtra("trayecto", trayecto.getNombre());     // Envía el nombre del trayecto elegido
+
+        Intent intent = new Intent(
+                this,
+                MapaTrayectoActivity.class
+        );
+
+        intent.putExtra("usuario", usuario);
+        intent.putExtra("trayecto", trayecto.getNombre());
+
         startActivity(intent);
-        Toast.makeText(this, "Elegiste: " + trayecto.getNombre(), Toast.LENGTH_SHORT).show();
+
+        Toast.makeText(
+                this,
+                "Elegiste: " + trayecto.getNombre(),
+                Toast.LENGTH_SHORT
+        ).show();
     }
 }
